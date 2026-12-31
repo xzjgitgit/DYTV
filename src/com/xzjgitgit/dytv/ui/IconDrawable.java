@@ -206,11 +206,11 @@ public final class IconDrawable extends Drawable {
                 if (filled) {
                     // 抖音原生圆润实心评论气泡 + 内部三颗镂空圆点
                     Path bubble = new Path();
-                    bubble.addRoundRect(new RectF(2.8f, 3.6f, 21.2f, 17.8f), 7.2f, 7.2f, Path.Direction.CW);
+                    bubble.addRoundRect(new RectF(2.8f, 3.6f, 21.2f, 17.8f), 3.6f, 3.6f, Path.Direction.CW);
                     Path tail = new Path();
-                    tail.moveTo(6.6f, 16.2f);
-                    tail.lineTo(5.2f, 20.4f);
-                    tail.lineTo(10.6f, 17.2f);
+                    tail.moveTo(6.6f, 17.8f);
+                    tail.lineTo(4.6f, 20.8f);
+                    tail.lineTo(12.0f, 17.8f);
                     tail.close();
                     bubble.op(tail, Path.Op.UNION);
                     Path dots = new Path();
@@ -662,14 +662,15 @@ public final class IconDrawable extends Drawable {
             }
             case IconView.COMMENT:
                 if (filled) {
-                    // 圆润气泡 + 尖角为单一闭合轮廓，三颗圆点用 EVEN_ODD 挖空，无布尔运算/Xfermode
+                    // 圆角四边形气泡 + 宽尖角为单一闭合轮廓，三颗圆点用 EVEN_ODD 挖空；
+                    // 左右各留竖直直线段（y=7.2..14.2），四角 radius 3.6，底边与尾巴两根共线于 y=17.8
                     paint.setStyle(Paint.Style.FILL);
-                    pm(10.0f, 3.6f); pl(14.0f, 3.6f);
-                    pq(21.2f, 3.6f, 21.2f, 10.7f);
-                    pq(21.2f, 17.8f, 14.0f, 17.8f);
-                    pl(10.6f, 17.8f); pl(5.2f, 20.4f); pl(6.6f, 16.2f);
-                    pq(2.8f, 16.2f, 2.8f, 10.7f);
-                    pq(2.8f, 3.6f, 10.0f, 3.6f);
+                    pm(6.4f, 3.6f); pl(17.6f, 3.6f);
+                    pq(21.2f, 3.6f, 21.2f, 7.2f); pl(21.2f, 14.2f);
+                    pq(21.2f, 17.8f, 17.6f, 17.8f);
+                    pl(12.0f, 17.8f); pl(4.6f, 20.8f); pl(6.6f, 17.8f);
+                    pq(2.8f, 17.8f, 2.8f, 14.2f); pl(2.8f, 7.2f);
+                    pq(2.8f, 3.6f, 6.4f, 3.6f);
                     path.close();
                     pac(8.4f, 10.7f, 1.3f);
                     pac(12.0f, 10.7f, 1.3f);
