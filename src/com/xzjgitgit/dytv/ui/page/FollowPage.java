@@ -634,7 +634,6 @@ public class FollowPage extends ShellPage {
     public boolean onBack() {
         if (scroll.getScrollY() > Ui.dp(getContext(), 20)) {
             scroll.smoothScrollTo(0, 0);
-            focusFirst();
             return true;
         }
         return false;
@@ -646,6 +645,10 @@ public class FollowPage extends ShellPage {
             int code = event.getKeyCode();
             View cur = findFocus();
             if (cur != null && code == KeyEvent.KEYCODE_DPAD_UP) {
+                if (loginBtn != null && cur == loginBtn) {
+                    host.openTopNavigation();
+                    return true;
+                }
                 boolean hasLive = liveScroll != null && liveScroll.getVisibility() == VISIBLE && liveRow != null && liveRow.getChildCount() > 0;
                 boolean hasAuthors = authorsRow != null && authorsRow.getChildCount() > 0;
                 boolean hasRefresh = refreshBtn != null && refreshBtn.isShown();

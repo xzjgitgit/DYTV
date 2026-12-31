@@ -392,11 +392,13 @@ public final class Store {
     }
 
     public int danmakuAlpha() {
-        return prefs.getInt("dm_alpha", 2);
+        // 默认 100%（索引 3）。旧版本默认 75%，未手动改过的安装一次性迁移到 100%，保留用户显式选择。
+        if (!prefs.getBoolean("dm_alpha_custom", false)) return 3;
+        return prefs.getInt("dm_alpha", 3);
     }
 
     public void setDanmakuAlpha(int value) {
-        prefs.edit().putInt("dm_alpha", value).apply();
+        prefs.edit().putInt("dm_alpha", value).putBoolean("dm_alpha_custom", true).apply();
     }
 
     public int speedIndex() {

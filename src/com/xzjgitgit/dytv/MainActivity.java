@@ -1191,15 +1191,12 @@ public class MainActivity extends Activity implements FeedView.Host {
         // 暂停态中心播放键已选中且无菜单时，返回键不改变其选中态，直接进入退出确认
         boolean pausedCenterReady = !dockOpen
                 && selected == TAB_FEED && feed != null && feed.isPausedCenterFocused();
-        // 操作界面显示时只关界面，不进入退出确认
-        boolean uiOpen = !pausedCenterReady && (dockOpen || streamChromeVisible
+        // 只有推荐/直播页的顶栏+右侧栏属于可关闭的操作界面；
+        // 关注/搜索/我的的顶栏常驻，dockOpen 仅表示焦点位于顶栏，不视为可关闭界面。
+        boolean streamTab = selected == TAB_FEED || selected == TAB_LIVE;
+        boolean uiOpen = !pausedCenterReady && streamTab && (dockOpen || streamChromeVisible
                 || (selected == TAB_FEED && feed != null && feed.hasVisibleUiMenu()));
         if (uiOpen) {
-            // 内容页按 ↑ 唤出的顶栏：返回键收起顶栏并把焦点交回内容区
-            if (dockOpen && selected != TAB_FEED && selected != TAB_LIVE) {
-                selectTab(selected, true);
-                return;
-            }
             if (selected == TAB_FEED && feed != null) {
                 // 第一次返回只关弹出的子界面（如评论抽屉），保留右侧栏并把焦点交回触发按钮
                 if (feed.dismissUiMenu()) return;
@@ -1213,8 +1210,30 @@ public class MainActivity extends Activity implements FeedView.Host {
             dismissDockChrome();
             return;
         }
-        if (selected != TAB_FEED && selected != TAB_LIVE && pages[selected] != null
-                && pages[selected].onBack()) {
+        if (!streamTab && pages[selected] != null) {
+            View focus = getCurrentFocus();
+            // 焦点在内容区：先滚回顶部，再沿焦点顺序逐级上移，最终回到顶部导航
+            if (focus != null && isUnder(pageHost, focus)) {
+                if (pages[selected].onBack()) return;
+                View cur = getCurrentFocus();
+                if (cur != null && isUnder(pageHost, cur)) {
+                    KeyEvent up = new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_UP);
+                    if (pages[selected].dispatchKeyEvent(up)) return;
+                    View prev = android.view.FocusFinder.getInstance()
+                            .findNextFocus(pageHost, cur, View.FOCUS_UP);
+                    if (prev != null && isUnder(pageHost, prev)) {
+                        prev.requestFocus(View.FOCUS_UP);
+                        return;
+                    }
+                }
+                focusNavTab(selected, false);
+                return;
+            }
+            // 焦点已在顶部导航区：分支页是临时功能，按返回回到推荐卡并恢复视频流；
+            // 推荐/直播页的返回与退出逻辑保持原样
+            focusNavTab(TAB_FEED, true);
+            return;
+        } else if (streamTab && pages[selected] != null && pages[selected].onBack()) {
             return;
         }
         backExitDeadline = now + BACK_EXIT_WINDOW_MS;
