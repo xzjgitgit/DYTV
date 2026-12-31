@@ -1,10 +1,10 @@
 {
   "update": true,
-  "versionName": "1.0.4",
-  "versionCode": 5,
-  "url": "https://github.com/xzjgitgit/DYTV/releases/download/v1.0.4/DYTV-1.0.4.apk",
-  "sha256": "8a7ed92090761bf6d9edb6db278f2c356623032024d4cfeaced188b41ecf0881",
-  "size": 4027188,
-  "notes": "Android 5.0+ 自有签名版（DYTV 1.0.4）",
+  "versionName": "1.0.5",
+  "versionCode": 6,
+  "url": "https://github.com/xzjgitgit/DYTV/releases/download/v1.0.5/DYTV-1.0.5.apk",
+  "sha256": "f389a9163a4b4ba8bd91798eb50110ae27c40649ec3eb364981760e8f5c84fc2",
+  "size": 4027187,
+  "notes": "Android 5.0+ 自有签名版（DYTV 1.0.5）",
   "kind": "full"
 }
