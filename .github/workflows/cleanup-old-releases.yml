@@ -1,0 +1,35 @@
+name: One-time cleanup old releases
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/cleanup-old-releases.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Delete old releases and tags
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          for tag in v1.0.5 v1.0.6 v1.0.7 v1.0.8 v1.0.9; do
+            if gh release delete "$tag" --yes --cleanup-tag; then
+              echo "deleted release+tag $tag"
+            else
+              echo "release/tag $tag not found or delete failed"
+            fi
+          done
+
+      - name: Remove this workflow
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          P=".github/workflows/cleanup-old-releases.yml"
+          SHA=$(gh api "repos/$GITHUB_REPOSITORY/contents/$P?ref=main" --jq '.sha')
+          gh api -X DELETE "repos/$GITHUB_REPOSITORY/contents/$P" -f message="chore: remove one-time cleanup workflow" -f sha="$SHA"
+          echo "removed $P"
