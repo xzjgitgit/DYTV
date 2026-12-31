@@ -230,3 +230,11 @@
 - v1.0.7（versionCode 8）已推送触发 Actions 自动发布并成功（资产 `DYTV-1.0.7.apk` 4,096,817 字节，digest `06866d8f…f668`）。用户随即要求暂停发布：取消运行未及时（401 + 已完成），改为把 `update/stable.json`、`update/test.json` 的 `update` 置 `false`（提交 `ae7834a`），raw 已核验生效——电视端不再收到更新提示，Release 资产保留可手动下载。
 - 本机电视已 adb 装入 1.0.7（新图标）。`design/` 为设计工作目录，已加入 `.gitignore` 不进仓库。
 - 恢复分发方法：把两个清单的 `update` 改回 `true` 推送 `main` 即可（版本号/sha 均已就绪）。
+
+## 13. 定稿自有品牌图标与 1.0.8 发布（2026-12-31）
+
+- 图标定稿过程：以 `design/icon-a-play.png` 为基准（三层结构：底层两个错位实心渐变三角 + 顶层空心三角线条，青→紫→红渐变），确认「整体放大 1.10x + 顶层空心线条 1.8x + 深炭灰圆角底 `#1a1f26`、圆角外四角 `alpha=0`」。前期用图像生成工具迭代多层错位/加粗反复失真，最终改为本地像素级处理（`design/scale_and_thicken.py`、`design/round_transparent.py`、`design/split_layers.py`，零生成积分）：整幅 bicubic 等比放大并只保留原深炭灰圆角底范围、纯亮色核心二维平滑渐变场沿法线取色、只保留最大内孔连通域（排除描边与错位月牙之间细缝，消除右顶点锯齿）、放宽亮色阈值排除青紫红过渡段误判（顶部内侧上边界对直线最大残差 30.8px→0.9px）。定稿文件 `design/logo-final-1.8x-round-transparent.png`（2048×2048，SHA-256 `7d06d91f…`），拆分图层见 `design/split/`；`design/` 已加入 `.gitignore`。
+- 资源替换（提交 `024b7b3`）：`res/mipmap-xhdpi/ic_launcher.png`（256，四角 alpha=0）、`res/drawable-nodpi/launcher_foreground.png`（432，纯图形真透明）、`res/drawable-nodpi/brand_mark.png`（256，纯图形真透明）、`res/drawable-xhdpi/tv_banner.png`（320×180）；`res/values/launcher_colors.xml` 由 `#15171c` 统一为 `#1a1f26`；`AndroidManifest.xml` 1.0.7/8 → **1.0.8/9**。图形层叠回 `#1a1f26` 与定稿合成误差均值 0.05、p99 1.0。
+- 自动发布：附注标签 `v1.0.8` 推送后 Actions run `52948897256` 全步骤成功，Release `v1.0.8` 资产 `DYTV-1.0.8.apk`（4,096,817 字节，digest SHA-256 `92781ea440e9ff52c15e32eeae0baa32ebf969d2a8044121364c8502236194d8`，同签名证书 `29ff8b94…`）。`update/stable.json` 与 `update/test.json` 已回写 `update:true`、1.0.8/9、同 SHA/size，notes 取 tag 附注（提交 `96441a0`）；1.0.7 的分发暂停正式解除。
+- 真机验证：海信 VIDAA API22（192.168.2.4:5555）通过 adb 直接覆盖安装 1.0.7→1.0.8 成功，`dumpsys` 确认 versionCode 9 / versionName 1.0.8，启动正常进入账号选择页，应用内 `brand_mark` 显示定稿图标，logcat 无 FATAL/崩溃。OTA 全链路（检查→下载→SHA 校验→安装→打开）已于 1.0.5→1.0.6 真机闭环，本次不再重复跑。
+- 协作约定（用户明确授权）：测试阶段可直接 adb 安装电视验证，无需每次单独征询；台账由 AI 主动补记。
