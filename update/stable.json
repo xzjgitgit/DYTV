@@ -1,10 +1,10 @@
 {
-  "update": false,
-  "versionName": "1.0.7",
-  "versionCode": 8,
-  "url": "https://github.com/xzjgitgit/DYTV/releases/download/v1.0.7/DYTV-1.0.7.apk",
-  "sha256": "06866d8faa71ff455c620a9ed7f71f8d7577345290a4ab3874ac586c53d66168",
+  "update": true,
+  "versionName": "1.0.8",
+  "versionCode": 9,
+  "url": "https://github.com/xzjgitgit/DYTV/releases/download/v1.0.8/DYTV-1.0.8.apk",
+  "sha256": "92781ea440e9ff52c15e32eeae0baa32ebf969d2a8044121364c8502236194d8",
   "size": 4096817,
-  "notes": "- 全新自有品牌图标与电视横幅",
+  "notes": "- 定稿自有品牌图标：1.8x 三层加粗渐变播放键，圆角透明底（四角 alpha=0）与统一深色底 #1a1f26",
   "kind": "full"
 }
