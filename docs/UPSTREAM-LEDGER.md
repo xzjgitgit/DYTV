@@ -249,9 +249,12 @@
 
 ## 15. 双端统一整张图标、版本号归零至 1.0.0 与旧发布清理（2026-12-31）
 
-- 用户决策：删除手机 adaptive 图标配置，手机与电视统一使用整张 `res/mipmap-xhdpi/ic_launcher.png`；版本号归零重置为 **1.0.0 / versionCode 1**；删除 GitHub 上 v1.0.5～v1.0.9 的 Release 与 tag（保留 v1.0.4）。原因：1.0.5～1.0.9 均为图标小更新，无需逐版发布；统一整图后双端图形与底色比例永久锁定。
+- 用户决策：删除手机 adaptive 图标配置，手机与电视统一使用整张 `res/mipmap-xhdpi/ic_launcher.png`；版本号归零重置为 **1.0.0 / versionCode 1**；清空 GitHub 上历史 Release 与 tag（先删 v1.0.5～v1.0.9，后按用户要求补删 v1.0.4，仅本地备份）。原因：1.0.5～1.0.9 均为图标小更新，无需逐版发布；统一整图后双端图形与底色比例永久锁定。
 - 改动（提交 `4882b3d`）：删除 `res/mipmap-anydpi-v26/ic_launcher.xml`、`res/drawable-nodpi/launcher_foreground.png`、`res/values/launcher_colors.xml`（三份原件备份在 `design/unused-adaptive-backup/`，`design/` 已 gitignore）；`AndroidManifest.xml` 1.0.9/10 → **1.0.0/1**；`update/stable.json`、`update/test.json` 先置 `update:false` 冻结，待 Actions 回写。`brand_mark.png`、`tv_banner.png`、`ic_launcher.png` 均不动。
 - 本地构建核验：`build/DYTV-1.0.0.apk` 经 `aapt2 dump badging` 确认 versionCode=1 / versionName=1.0.0，160/320/65535 全部密度的 application-icon 均指向 `res/mipmap-xhdpi-v4/ic_launcher.png`；包内已无 adaptive XML、`launcher_foreground.png`、`launcher_colors.xml` 条目。
-- 旧发布清理：本地无 GitHub API 令牌，采用一次性 workflow `.github/workflows/cleanup-old-releases.yml`（run `52954181236` 成功）以仓库 `GITHUB_TOKEN` 删除 v1.0.5～v1.0.9 的 5 个 Release 与 5 个 tag，随后本地删除该临时脚本（提交 `6574202`）。当前远端仅留 v1.0.4 与 v1.0.0。
+- 旧发布清理：本地无 GitHub API 令牌，采用一次性 workflow `.github/workflows/cleanup-old-releases.yml`（run `52954181236` 成功）以仓库 `GITHUB_TOKEN` 删除 v1.0.5～v1.0.9 的 5 个 Release 与 5 个 tag，随后本地删除该临时脚本（提交 `6574202`）；当时远端留 v1.0.4 与 v1.0.0。
 - 正式发布：附注标签 `v1.0.0` 触发 Actions run `52954300927` 成功；Release `v1.0.0` 资产 `DYTV-1.0.0.apk`（4,051,588 字节，digest SHA-256 `f776231ad30ff2a6f68e21137488c92e90ddf8d21d6d6470e9f82b08931a4174`）；`update/stable.json`、`update/test.json` 回写 `update:true`、1.0.0/1（提交 `239e102`）。
 - **重要兼容提示**：`UpdateChecker` 要求 `info.versionCode > 当前` 且 `versionName` 数字不小于当前，因此已装 1.0.9/10 的电视与手机**不会**收到 1.0.0 的 OTA 提示；常规安装器对低版本覆盖也会拒绝，需卸载重装或 adb 降级安装（同签名）。从 1.0.0/1 起后续版本按 code 2、3… 递增，应用内 OTA 恢复正常。
+- 电视真机核验（用户确认后）：电视 `192.168.2.4:5555` 从 1.0.9/10 卸载后安装 GitHub 正式包 `DYTV-1.0.0.apk`（下载 SHA-256 `f776231ad30ff2a6f68e21137488c92e90ddf8d21d6d6470e9f82b08931a4174` 与清单一致），`dumpsys` 确认 versionCode 1 / versionName 1.0.0，启动正常进入扫码登录页并显示定稿图标，无 FATAL；截图 `design/preview-tv-100.png`（gitignore）。
+- v1.0.4 补删与本地备份：用户要求清空最后一个历史发布并先本地备份。备份目录 `backup/2026-12-31_v1.0.4_archived/`，含 `DYTV-1.0.4.apk`（4,027,188 字节，SHA-256 `8a7ed92090761bf6d9edb6db278f2c356623032024d4cfeaced188b41ecf0881`）、`release.json`、`tag-meta.json`（附注 `DYTV 1.0.4`、commit `887d1e2dd622608c297d0818e20ebe07f4149725`）；本地 git tag `v1.0.4` 保留不作远端推送。一次性 workflow `.github/workflows/remove-v104.yml`（run `52956371293` 成功）删除 Release 与 tag 后本地移除脚本（提交 `e19e8fa`）。**GitHub 远端现仅保留 `v1.0.0` 一个 Release/tag。**
+- 协作约定（用户明确要求）：① 以后任何要传到 GitHub 的操作（代码 push、tag、Release 增删）必须先等用户确认；② 未经允许不得主动连接手机或其他私人设备，电视仅在测试期间可主动连接。
