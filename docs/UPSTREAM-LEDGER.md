@@ -267,3 +267,15 @@
 - 用户授权：直接发到电视并传到 GitHub，**沿用 1.0.0 / versionCode 1 覆盖同名 Release，不新增版本号**（小更新不逐版发版）。
 - 覆盖发布：一次性 workflow `.github/workflows/overwrite-v100.yml`（run `52958634669` 成功）以仓库 Secrets 重建签名 APK，删除并覆盖 `v1.0.0` Release 的 `DYTV-1.0.0.apk`（4,051,588 字节，SHA-256 `5a3b7d5511f990328453cd250665cb4213f844e1dcd3ac78e8e3cbc51ebcca7e`），回写 `update/stable.json`、`update/test.json` 的 `sha256`/`size` 与 `notes`（增补「重绘评论图标」条目），版本号仍 1.0.0/1；随后本地移除临时 workflow。
 - 电视真机核验：电视 `192.168.2.4:5555` 先装本地构建包确认新图标渲染（圆角四边形、左右直边、小圆角、底边齐平、宽三角），再覆盖安装 GitHub 正式包以保证与分发包字节一致，`dumpsys` 确认 versionCode 1 / versionName 1.0.0。
+
+## 17. 弹幕默认透明度与返回焦点逻辑调整、v1.0.0 覆盖发布（2026-12-31）
+
+- 用户需求：① 弹幕设置里的弹幕不透明度默认改为 100%；② 顶部导航「关注 / 搜索 / 我的」焦点在导航卡时按返回不再跳到下方内容区，也不应直接退出，而应回到推荐卡与视频流；③ 焦点在内容区时按返回按焦点顺序逐级上移回到顶部导航；④ 关注页未登录状态下焦点在「扫码登录」按钮时按 ↑ 要能回到顶部导航。
+- 语义边界（与用户讨论确认）：推荐/直播页已有的返回与双击退出逻辑**完全不动**——TV 端需要能按返回退出应用；「推荐是主页」仅用于理解用户去关注/搜索/我的属于临时功能，不引入「取消双击退出」「推荐卡按返回无动作」等复杂模型。
+- 改动（提交 `b557232`）：
+  - `src/com/xzjgitgit/dytv/util/Store.java`：`danmakuAlpha()` 默认索引 2（75%）→ 3（100%），新增 `dm_alpha_custom` 标记，未手动改过的旧安装一次性迁移到 100%，已显式选择的值保留。
+  - `src/com/xzjgitgit/dytv/MainActivity.java` `handleBack()`：仅改 `!streamTab` 且焦点不在 `pageHost` 内的分支，由「进入退出确认」改为 `focusNavTab(TAB_FEED, true)`（焦点回推荐卡 + `showFeed()` 切回视频流并恢复播放，不重新 `loadFeed()`）；内容区逐级上移、推荐/直播页逻辑与双击退出机制保持原样。
+  - `src/com/xzjgitgit/dytv/ui/page/FollowPage.java`：`loginBtn` 按 `KEYCODE_DPAD_UP` 调 `host.openTopNavigation()` 回顶部导航；`onBack()` 去掉直接 `focusFirst()` 的跳焦点。
+- 电视真机核验（`192.168.2.4:5555`）：关注 / 我的 / 搜索三张顶栏卡按返回均回到推荐卡并恢复视频播放、无退出提示；关注页 ↓ 到「扫码登录」高亮、↑ 回到顶部「关注」卡；设置弹窗此前已核「弹幕不透明度 100%」。验证后电视恢复正式包。
+- 覆盖发布：用户确认后沿用 **1.0.0 / versionCode 1** 覆盖同名 Release。一次性 workflow `.github/workflows/overwrite-v100.yml`（run `52968796892` 成功）重建签名 APK，覆盖 `v1.0.0` 的 `DYTV-1.0.0.apk`（4,051,588 字节，SHA-256 `4bb0fc219c80d5fc23a522f174334b96c8bb1175a7bf35ae1f66275390c2a3d4`），回写 `update/stable.json`、`update/test.json` 的 `sha256`/`size` 并在 `notes` 增补弹幕默认 100% 与返回焦点逻辑条目；随后移除临时 workflow。本地构建包 SHA 与 Actions 产物不同属正常打包差异，以清单与 Release 资产为准。
+
