@@ -258,3 +258,12 @@
 - 电视真机核验（用户确认后）：电视 `192.168.2.4:5555` 从 1.0.9/10 卸载后安装 GitHub 正式包 `DYTV-1.0.0.apk`（下载 SHA-256 `f776231ad30ff2a6f68e21137488c92e90ddf8d21d6d6470e9f82b08931a4174` 与清单一致），`dumpsys` 确认 versionCode 1 / versionName 1.0.0，启动正常进入扫码登录页并显示定稿图标，无 FATAL；截图 `design/preview-tv-100.png`（gitignore）。
 - v1.0.4 补删与本地备份：用户要求清空最后一个历史发布并先本地备份。备份目录 `backup/2026-12-31_v1.0.4_archived/`，含 `DYTV-1.0.4.apk`（4,027,188 字节，SHA-256 `8a7ed92090761bf6d9edb6db278f2c356623032024d4cfeaced188b41ecf0881`）、`release.json`、`tag-meta.json`（附注 `DYTV 1.0.4`、commit `887d1e2dd622608c297d0818e20ebe07f4149725`）；本地 git tag `v1.0.4` 保留不作远端推送。一次性 workflow `.github/workflows/remove-v104.yml`（run `52956371293` 成功）删除 Release 与 tag 后本地移除脚本（提交 `e19e8fa`）。**GitHub 远端现仅保留 `v1.0.0` 一个 Release/tag。**
 - 协作约定（用户明确要求）：① 以后任何要传到 GitHub 的操作（代码 push、tag、Release 增删）必须先等用户确认；② 未经允许不得主动连接手机或其他私人设备，电视仅在测试期间可主动连接。
+
+## 16. 评论图标重绘与 v1.0.0 覆盖发布（2026-12-31）
+
+- 问题：用户截图反馈右侧栏评论图标底边左右未对齐成一条直线、四个角圆角过大、两侧直线发弯、底部小三角偏窄。
+- 定位：`src/com/xzjgitgit/dytv/ui/IconDrawable.java` 实际生效的是 `drawSimpleVector()` 的 `IconView.COMMENT` 实心分支（旧 `drawVector()` 分支同步改一致）。原轮廓左下圆角起点 `y=16.2`、右下底边 `y=17.8` 不共线，且两侧没有竖直直线段、四角半径 7.2 导致上下圆角直接相接显弯。
+- 重绘（提交 `5028b74`）：标准**圆角四边形**，四角 radius 3.6、左右保留竖直直线段（`y=7.2..14.2`）；底边与尾巴两根统一共线于 `y=17.8`；底部三角根部加宽到 `6.6..12.0`（宽 5.4 网格单位）、尖角 `(4.6, 20.8)`；三颗圆点位置不变。预览对比与真机放大图留在 `design/comment-icon-*.png`、`design/preview-tv-comment-100-zoom2.png`（gitignore）。
+- 用户授权：直接发到电视并传到 GitHub，**沿用 1.0.0 / versionCode 1 覆盖同名 Release，不新增版本号**（小更新不逐版发版）。
+- 覆盖发布：一次性 workflow `.github/workflows/overwrite-v100.yml`（run `52958634669` 成功）以仓库 Secrets 重建签名 APK，删除并覆盖 `v1.0.0` Release 的 `DYTV-1.0.0.apk`（4,051,588 字节，SHA-256 `5a3b7d5511f990328453cd250665cb4213f844e1dcd3ac78e8e3cbc51ebcca7e`），回写 `update/stable.json`、`update/test.json` 的 `sha256`/`size` 与 `notes`（增补「重绘评论图标」条目），版本号仍 1.0.0/1；随后本地移除临时 workflow。
+- 电视真机核验：电视 `192.168.2.4:5555` 先装本地构建包确认新图标渲染（圆角四边形、左右直边、小圆角、底边齐平、宽三角），再覆盖安装 GitHub 正式包以保证与分发包字节一致，`dumpsys` 确认 versionCode 1 / versionName 1.0.0。
