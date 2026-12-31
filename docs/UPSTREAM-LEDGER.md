@@ -238,3 +238,11 @@
 - 自动发布：附注标签 `v1.0.8` 推送后 Actions run `52948897256` 全步骤成功，Release `v1.0.8` 资产 `DYTV-1.0.8.apk`（4,096,817 字节，digest SHA-256 `92781ea440e9ff52c15e32eeae0baa32ebf969d2a8044121364c8502236194d8`，同签名证书 `29ff8b94…`）。`update/stable.json` 与 `update/test.json` 已回写 `update:true`、1.0.8/9、同 SHA/size，notes 取 tag 附注（提交 `96441a0`）；1.0.7 的分发暂停正式解除。
 - 真机验证：海信 VIDAA API22（192.168.2.4:5555）通过 adb 直接覆盖安装 1.0.7→1.0.8 成功，`dumpsys` 确认 versionCode 9 / versionName 1.0.8，启动正常进入账号选择页，应用内 `brand_mark` 显示定稿图标，logcat 无 FATAL/崩溃。OTA 全链路（检查→下载→SHA 校验→安装→打开）已于 1.0.5→1.0.6 真机闭环，本次不再重复跑。
 - 协作约定（用户明确授权）：测试阶段可直接 adb 安装电视验证，无需每次单独征询；台账由 AI 主动补记。
+
+## 14. 手机 adaptive 前景缩至 50% 与 1.0.9 发布（2026-12-31）
+
+- 问题：手机安装 1.0.8 后反馈图标内三角形偏大。定量定位：电视（API22）用 `ic_launcher.png`，图形占方形圆角底 55.1%；手机（API26+）用 adaptive（`launcher_foreground.png` 432×432 图形占 264px=61.1%，按 66% 安全区居中）+ `launcher_background` 纯 `#1a1f26`，圆形遮罩下深底面积仅为方形 78.5%，三角形相对背景的视觉面积约为电视的 1.56 倍；61% 在安全区内未被裁切，属视觉占比问题。
+- 调整（提交 `7abf5ae`）：按用户选定中间档，仅将 `res/drawable-nodpi/launcher_foreground.png` 图形由 264px 缩至 **216px（50%）**，四角仍 `alpha=0`；`ic_launcher.png`、`brand_mark.png`、`tv_banner.png`、`launcher_colors.xml` 均不动，电视观感不变。旧版前景备份 `design/launcher_foreground-264px-backup.png`，遮罩对比预览 `design/preview-phone-masks-compare.jpg`。
+- 发布：`AndroidManifest.xml` 1.0.8/9 → **1.0.9/10**，附注标签 `v1.0.9` 触发 Actions run `52951295322` 成功；Release `v1.0.9` 资产 `DYTV-1.0.9.apk`（4,084,530 字节，digest SHA-256 `c4bb72749a35be884d0bae0a8f704ca3ab6d9a2b4be27180a4f8854724ffa26c`），`update/stable.json`、`update/test.json` 回写 `update:true` 1.0.9/10（提交 `6c4b92b`）。APK 内 `res/drawable-nodpi-v4/launcher_foreground.png` 实测 432×432、图形 span 216、四角 `alpha=0`。
+- 双端验证：电视（VIDAA API22）与手机（Redmi `xaga` / 22041216C，Android 12+）均 adb 覆盖安装 1.0.8→1.0.9 成功，版本 10；手机桌面实拍（`design/preview-phone-109-real.jpg`）圆角矩形遮罩下留白均衡，与电视比例协调。
+- 备注：Release 页面正文仍为 `generate_release_notes: true` 自动生成的 changelog，电视端弹窗显示的 `notes` 取 tag 附注（清单内容正确）。
