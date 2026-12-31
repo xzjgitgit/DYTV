@@ -1,0 +1,156 @@
+name: Build & Release APK
+
+# 触发：推送形如 v1.0.4 的 tag（git push origin v1.0.4），或在 Actions 页面手动触发。
+# 流程：云端构建签名 APK → 创建 GitHub Release 上传 APK → 把实际 sha256/size/url 写回
+# update/stable.json 与 update/test.json 并提交到 main（update 置 true，发布即上线）。
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag（如 v1.0.5）。手动触发时必填，且需与 AndroidManifest.xml 的 versionName 对应'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install Android SDK 34
+        run: |
+          export ANDROID_HOME="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$ANDROID_HOME" >> "$GITHUB_ENV"
+          SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -name sdkmanager -type f 2>/dev/null | head -1)
+          if [ -z "$SDKMANAGER" ]; then
+            SDKMANAGER=$(command -v sdkmanager 2>/dev/null || true)
+          fi
+          if [ -n "$SDKMANAGER" ]; then
+            yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
+            "$SDKMANAGER" "platforms;android-34" "build-tools;34.0.0" || echo "SDK install non-zero; relying on preinstalled SDK"
+          fi
+          echo "Installed platforms:"; ls "$ANDROID_HOME/platforms" 2>/dev/null || true
+          echo "Installed build-tools:"; ls "$ANDROID_HOME/build-tools" 2>/dev/null || true
+
+      - name: Read version
+        id: vars
+        run: |
+          VERSION_NAME=$(grep -o 'android:versionName="[^"]*"' AndroidManifest.xml | head -1 | sed 's/.*="//; s/"$//')
+          VERSION_CODE=$(grep -o 'android:versionCode="[^"]*"' AndroidManifest.xml | head -1 | sed 's/.*="//; s/"$//')
+          echo "version_name=$VERSION_NAME" >> "$GITHUB_OUTPUT"
+          echo "version_code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
+          echo "Version: $VERSION_NAME (code $VERSION_CODE)"
+
+      - name: Decode keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "ERROR: 仓库 Secrets 未配置 KEYSTORE_BASE64（dytv-release.jks 的 base64 单行字符串）" >&2
+            exit 1
+          fi
+          printf '%s' "$KEYSTORE_BASE64" | tr -d '\r\n ' | base64 -d > "$RUNNER_TEMP/dytv-release.jks"
+          test -s "$RUNNER_TEMP/dytv-release.jks"
+
+      - name: Build signed APK
+        env:
+          DYTV_KEYSTORE: ${{ runner.temp }}/dytv-release.jks
+          DYTV_STORE_PASS: ${{ secrets.SIGNING_PASSWORD }}
+          DYTV_KEY_PASS: ${{ secrets.SIGNING_PASSWORD }}
+          DYTV_NO_ULIMIT: '1'
+          DYTV_REBUILD_DEPS: '1'
+        run: |
+          if [ -z "$DYTV_STORE_PASS" ]; then
+            echo "ERROR: 仓库 Secrets 未配置 SIGNING_PASSWORD" >&2
+            exit 1
+          fi
+          bash build.sh
+
+      - name: Checksum
+        id: apk
+        run: |
+          APK="build/DYTV-${{ steps.vars.outputs.version_name }}.apk"
+          test -f "$APK"
+          SHA=$(sha256sum "$APK" | awk '{print $1}')
+          SIZE=$(stat -c %s "$APK")
+          echo "apk=$APK" >> "$GITHUB_OUTPUT"
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+          echo "size=$SIZE" >> "$GITHUB_OUTPUT"
+          {
+            echo "### DYTV ${{ steps.vars.outputs.version_name }} (${{ steps.vars.outputs.version_code }})"
+            echo "- APK: \`$APK\`"
+            echo "- Size: $SIZE bytes"
+            echo "- SHA-256: \`$SHA\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Create Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_type == 'tag' && github.ref_name || inputs.tag }}
+          files: build/DYTV-${{ steps.vars.outputs.version_name }}.apk
+          fail_on_unmatched_files: true
+          generate_release_notes: true
+
+      - name: Sync update manifest
+        env:
+          TAG: ${{ github.ref_type == 'tag' && github.ref_name || inputs.tag }}
+          VERSION_NAME: ${{ steps.vars.outputs.version_name }}
+          VERSION_CODE: ${{ steps.vars.outputs.version_code }}
+          SHA: ${{ steps.apk.outputs.sha }}
+          SIZE: ${{ steps.apk.outputs.size }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin main
+          git checkout -B main origin/main
+          python3 - <<'PY'
+          import json, os
+          tag = os.environ['TAG']
+          vn = os.environ['VERSION_NAME']
+          vc = int(os.environ['VERSION_CODE'])
+          sha = os.environ['SHA']
+          size = int(os.environ['SIZE'])
+          url = f"https://github.com/xzjgitgit/DYTV/releases/download/{tag}/DYTV-{vn}.apk"
+          for ch in ('stable', 'test'):
+              p = f'update/{ch}.json'
+              j = json.load(open(p, encoding='utf-8'))
+              j.update({
+                  "update": True,
+                  "versionName": vn,
+                  "versionCode": vc,
+                  "url": url,
+                  "sha256": sha,
+                  "size": size,
+                  "notes": f"Android 5.0+ 自有签名版（DYTV {vn}）",
+                  "kind": "full",
+              })
+              open(p, 'w', encoding='utf-8').write(json.dumps(j, ensure_ascii=False, indent=2) + "\n")
+          PY
+          if ! git diff --quiet -- update/; then
+            git add update/stable.json update/test.json
+            git commit -m "chore(release): 同步 ${TAG} 更新清单 [skip ci]"
+            git push origin main
+          else
+            echo "update manifests already up to date"
+          fi

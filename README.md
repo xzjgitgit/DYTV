@@ -12,7 +12,7 @@
 ANDROID_SDK_ROOT="D:/android-build-env/sdk" JAVA_HOME="D:/android-build-env/jdk/jdk-17.0.21.1+2" sh build.sh
 ```
 
-当前 `build.sh` 指向本机 `build-tools/34.0.0` 与 `platforms/android-34`；如更换环境，修改脚本中的 `BT` 与 `PLATFORM` 即可。首次构建会自动拉取 Media3 1.5.1 依赖并预编译 DEX。
+当前 `build.sh` 自动使用 `build-tools/34.0.0` 与 `platforms/android-34`；如更换环境，设置 `ANDROID_SDK_ROOT` 与 `JAVA_HOME` 即可。首次构建会自动拉取 Media3 1.5.1 依赖并预编译 DEX。
 
 版本号（`versionName`/`versionCode`）与 `minSdk`/`targetSdk` 以 `AndroidManifest.xml` 为唯一来源，`build.sh` 自动读取，发包时只改清单即可；临时覆盖可用环境变量 `DYTV_VERSION_NAME`、`DYTV_VERSION_CODE`、`DYTV_MIN_SDK`、`DYTV_TARGET_SDK`。当前基线 `minSdk 21 / targetSdk 34`。
 
@@ -33,7 +33,11 @@ DYTV_KEYSTORE="..." DYTV_STORE_PASS="..." sh build.sh
 
 APK 下载同样自动多源回退：先试清单 `mirrors`（可选），再试主 `url`，随后对 GitHub Release 地址自动派生 7 个加速镜像（`gh-proxy.com`、`ghfast.top`、`gh-proxy.org`、`hk.gh-proxy.com`、`edgeone.gh-proxy.com`、`ghproxy.net`、`gh.llkk.cc`）；每个源支持断点续传并通过 SHA-256 校验后才落盘，全部失败时弹窗提供「打开下载页」手动下载。
 
-发版步骤：先把 `AndroidManifest.xml` 的 `versionName`/`versionCode` 递增并构建出 APK，把新 APK 传到 GitHub Release（或仓库内可直接 HTTPS 下载的位置），然后更新 `update/stable.json`（测试渠道同时更新 `update/test.json`）中的 `update`、`versionName`、`versionCode`、`url`、`sha256`、`size`、`notes`（如需自定义下载源可加 `mirrors` 数组）。仓库名若改动，只需改 `UpdateConfig.REPO` 一处。
+发版步骤（自动，GitHub Actions）：先把 `AndroidManifest.xml` 的 `versionName`/`versionCode` 递增并推送到 `main`，然后 `git tag -a vX.Y.Z -m "DYTV X.Y.Z" && git push origin vX.Y.Z`。`.github/workflows/release.yml` 会在云端构建签名 APK、创建 GitHub Release 上传 `DYTV-<版本>.apk`，并把实际 SHA-256/大小/下载地址写回 `update/stable.json` 与 `update/test.json`（`update: true`，发布即上线）后提交到 `main`。
+
+首次启用需在仓库 **Settings → Secrets and variables → Actions** 配置两个 Repository secret：`KEYSTORE_BASE64`（`dytv-release.jks` 的单行 base64）和 `SIGNING_PASSWORD`（签名库与 key 同一密码）。Actions 构建产物与本地构建同签名、同 versionCode，但 zip 内时间戳不同导致 SHA-256 不同属正常，更新清单的 `sha256`/`size` 以 Actions 自动回写为准。
+
+手动发版仍可用：构建 APK 后上传到 GitHub Release，再手改 `update/stable.json`、`update/test.json` 的 `update`、`versionName`、`versionCode`、`url`、`sha256`、`size`、`notes`（如需自定义下载源可加 `mirrors` 数组）。仓库名若改动，只需改 `UpdateConfig.REPO` 一处。
 
 ## 排障与日志
 
