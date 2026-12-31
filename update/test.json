@@ -1,10 +1,10 @@
 {
   "update": true,
-  "versionName": "1.0.6",
-  "versionCode": 7,
-  "url": "https://github.com/xzjgitgit/DYTV/releases/download/v1.0.6/DYTV-1.0.6.apk",
-  "sha256": "2caa7126ce5aea5617a04aa2580786cab20e0284a8b12903a438610c5bfb5139",
-  "size": 4027188,
-  "notes": "- 更新弹窗说明过长时自动限高，遥控上下键滚动查看\n- 发版说明改为取自标签附注，弹窗不再显示签名说明",
+  "versionName": "1.0.7",
+  "versionCode": 8,
+  "url": "https://github.com/xzjgitgit/DYTV/releases/download/v1.0.7/DYTV-1.0.7.apk",
+  "sha256": "06866d8faa71ff455c620a9ed7f71f8d7577345290a4ab3874ac586c53d66168",
+  "size": 4096817,
+  "notes": "- 全新自有品牌图标与电视横幅",
   "kind": "full"
 }
