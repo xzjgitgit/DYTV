@@ -122,7 +122,9 @@ jobs:
           # 更新说明取标签附注正文（git tag -a vX.Y.Z -m "DYTV X.Y.Z" -m "- 更新内容..."），为空则清单 notes 留空
           TAG_MESSAGE: ${{ github.ref_type == 'tag' && format('{0}', github.event.head_commit.message) || '' }}
         run: |
+          git fetch --force --no-tags origin "refs/tags/$TAG:refs/tags/$TAG"
           TAG_MESSAGE="$(git tag -l --format='%(contents:body)' "$TAG" | sed -e 's/[[:space:]]*$//')"
+          echo "TAG_MESSAGE=[$TAG_MESSAGE]"
           export TAG_MESSAGE
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
