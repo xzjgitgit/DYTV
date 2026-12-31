@@ -202,3 +202,15 @@
 - 已推送 `main` 与附注标签 `v1.0.4` 到 `git@github.com:xzjgitgit/DYTV.git`（SSH key 认证为 `xzjgitgit`）；远端 API 校验：1 个提交、`main` 分支、101 文件、无 `backup/`/`build/`；`https://raw.githubusercontent.com/xzjgitgit/DYTV/main/update/stable.json` 匿名访问 HTTP 200。
 - GitHub 连接器已临时连接核查：仅提供文件/提交/PR/Issue/查询工具，不能修改仓库可见性，也没有创建 Release 或上传资产工具；按用户要求已卸载（`github@workbuddy-connector-plugins-official`）。
 - 待办：**Release `v1.0.4` 尚未创建**（需上传 `build/DYTV-1.0.4.apk`，4,027,188 字节，SHA-256 `835b6914…1f44`；tag `v1.0.4` 已存在）；`update/stable.json`、`update/test.json` 目前 `update:false`，其 `url` 指向该 Release 的 APK；Release 就绪后把 `update` 置 `true` 并推送，再实测 1.0.3→1.0.4 完整在线更新链路（检查→下载→授权→安装→打开）。
+
+## 10. GitHub Actions 自动发布上线（2026-12-31）
+
+- 新增 `.github/workflows/release.yml`（提交 `970535a`）：推送 `v*` 标签触发，云端 ubuntu + JDK17 + SDK34 执行 `build.sh`（`DYTV_REBUILD_DEPS=1`、`DYTV_NO_ULIMIT=1`，keystore 与密码来自仓库 Secrets），`softprops/action-gh-release@v2` 创建 Release 上传 `DYTV-<版本>.apk`，并把实际 SHA-256/size/url 回写 `update/stable.json` 与 `update/test.json`（`update:true`）提交到 `main`。
+- Secrets 首次配置踩坑：`SIGNING_PASSWORD` 从明文文件复制时带上了首尾单引号（26 位而非 24 位），本地因 shell 读取 `.properties` 自动去引号无感知，云端 apksigner 报 `keystore password was incorrect`（run `52919378986` 失败）。修正密码后重推标签触发 run `52920689996`，全步骤成功。
+- 发布结果（以 GitHub Actions 构建为准，zip 时间戳不同故 SHA 与本地 1.0.4 不同属正常）：
+  - Release `v1.0.4`：https://github.com/xzjgitgit/DYTV/releases/tag/v1.0.4
+  - 资产 `DYTV-1.0.4.apk`：4,027,188 字节，官方 digest SHA-256 `8a7ed92090761bf6d9edb6db278f2c356623032024d4cfeaced188b41ecf0881`；同 keystore 签名（证书 `29ff8b94…` 不变），versionCode 5。
+  - `update/stable.json`、`update/test.json` 已自动回写 `update:true`、`1.0.4`/`5`、url 指向 Release 资产、sha256/size 与资产一致；raw 匿名访问正常。
+- 签名明文残留文件 `D:/android-build-env/dytv-keystore.b64.txt`、`dytv-signing-password.txt` 已删除（keystore 本体与 `.properties` 仍在本地项目外，不受影响）。
+- 后续发版固定两步：改 `AndroidManifest.xml` 版本号推送 `main` → `git tag -a vX.Y.Z -m "DYTV X.Y.Z" && git push origin vX.Y.Z`，其余全自动。
+- 待实测：从 1.0.3 电视端走完整「检查更新→下载（多源回退）→SHA 校验→授权→安装→自动打开」链路；Actions 构建产物在真机的兼容性未单独验证（与本地产物同源同签名，风险低）。
