@@ -44,3 +44,4 @@ Desktop.ini
 __pycache__/
 *.py[cod]
 *signing.properties
+/design/
