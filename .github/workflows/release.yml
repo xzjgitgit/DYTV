@@ -119,7 +119,11 @@ jobs:
           VERSION_CODE: ${{ steps.vars.outputs.version_code }}
           SHA: ${{ steps.apk.outputs.sha }}
           SIZE: ${{ steps.apk.outputs.size }}
+          # 更新说明取标签附注正文（git tag -a vX.Y.Z -m "DYTV X.Y.Z" -m "- 更新内容..."），为空则清单 notes 留空
+          TAG_MESSAGE: ${{ github.ref_type == 'tag' && format('{0}', github.event.head_commit.message) || '' }}
         run: |
+          TAG_MESSAGE="$(git tag -l --format='%(contents:body)' "$TAG" | sed -e 's/[[:space:]]*$//')"
+          export TAG_MESSAGE
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git fetch origin main
@@ -131,6 +135,7 @@ jobs:
           vc = int(os.environ['VERSION_CODE'])
           sha = os.environ['SHA']
           size = int(os.environ['SIZE'])
+          notes = os.environ.get('TAG_MESSAGE', '').strip()
           url = f"https://github.com/xzjgitgit/DYTV/releases/download/{tag}/DYTV-{vn}.apk"
           for ch in ('stable', 'test'):
               p = f'update/{ch}.json'
@@ -142,7 +147,7 @@ jobs:
                   "url": url,
                   "sha256": sha,
                   "size": size,
-                  "notes": f"Android 5.0+ 自有签名版（DYTV {vn}）",
+                  "notes": notes,
                   "kind": "full",
               })
               open(p, 'w', encoding='utf-8').write(json.dumps(j, ensure_ascii=False, indent=2) + "\n")

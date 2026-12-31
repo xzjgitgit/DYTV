@@ -41,11 +41,20 @@ final class UpdateDialog {
         panel.addView(Ui.text(host, title, 22, Ui.TEXT, true), Ui.lp(-1, -2));
 
         body = Ui.text(host, message == null ? "" : message, 15, Ui.TEXT_2, false);
-        body.setMaxLines(progress ? 2 : 9);
-        body.setEllipsize(android.text.TextUtils.TruncateAt.END);
         LinearLayout.LayoutParams bl = Ui.lp(-1, -2);
         bl.topMargin = Ui.dp(host, 14);
-        panel.addView(body, bl);
+        if (progress) {
+            body.setMaxLines(2);
+            body.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            panel.addView(body, bl);
+        } else {
+            // 更新说明可能较长：限高后 D-pad 聚焦文本区用上下键滚动，超长自动出现滚动条
+            body.setMaxHeight(Ui.dp(host, 320));
+            body.setMovementMethod(new android.text.method.ScrollingMovementMethod());
+            body.setFocusable(true);
+            body.setVerticalScrollBarEnabled(true);
+            panel.addView(body, bl);
+        }
 
         if (progress) {
             LinearLayout track = new LinearLayout(host);
