@@ -65,7 +65,7 @@ adb logcat -c
 3. 导出：
 
 ```bash
-adb logcat -d -v threadtime -s dytv-player dytv-feed dytv-crash dytv-login dytvlogin dytv-actions dytv-live dytv-im dytv-img dytv-http dytv-account dytv-search dytv-watch dytv-follow-live dytv-follow-feed dytv-app AndroidRuntime > logcat.txt
+adb logcat -d -v threadtime -s dytv-player dytv-feed dytv-crash dytv-login dytvlogin dytv-actions dytv-live dytv-im dytv-img dytv-http dytv-account dytv-search dytv-watch dytv-follow-live dytv-follow-feed dytv-app dytv-update AndroidRuntime > logcat.txt
 
 curl "http://192.168.2.4:8899/api/log?t=<令牌>" > dytv.log
 
@@ -79,7 +79,7 @@ adb shell dumpsys media.player > media-player.txt
 4. 实时看日志（复现时用）：
 
 ```bash
-adb logcat -v threadtime -s dytv-player dytv-feed dytv-crash dytv-login dytvlogin dytv-actions dytv-live dytv-im dytv-img dytv-http dytv-account dytv-search dytv-watch dytv-follow-live dytv-follow-feed dytv-app AndroidRuntime
+adb logcat -v threadtime -s dytv-player dytv-feed dytv-crash dytv-login dytvlogin dytv-actions dytv-live dytv-im dytv-img dytv-http dytv-account dytv-search dytv-watch dytv-follow-live dytv-follow-feed dytv-app dytv-update AndroidRuntime
 ```
 
 ## 重点日志

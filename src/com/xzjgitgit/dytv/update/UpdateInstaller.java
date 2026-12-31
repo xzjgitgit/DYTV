@@ -28,7 +28,12 @@ final class UpdateInstaller {
     static boolean install(Activity a, File apk) {
         missingUnknownSourcesSettings = false;
         if (systemInstall(a, apk)) return true;
+        log("systemInstall 失败，改走 PackageInstaller 会话");
         return sessionInstall(a, apk);
+    }
+
+    private static void log(String msg) {
+        android.util.Log.i("dytv-update", msg);
     }
 
     /**
@@ -39,7 +44,10 @@ final class UpdateInstaller {
      */
     private static boolean systemInstall(Activity a, File apk) {
         try {
-            if (apk == null || !apk.isFile() || apk.length() <= 0) return false;
+            if (apk == null || !apk.isFile() || apk.length() <= 0) {
+                log("apk 文件无效: " + apk);
+                return false;
+            }
             if (Build.VERSION.SDK_INT >= 26 && !a.getPackageManager().canRequestPackageInstalls()) {
                 Intent settingsIntent = new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
                         Uri.parse("package:" + a.getPackageName()));
@@ -68,34 +76,60 @@ final class UpdateInstaller {
                     .setDataAndType(content, MIME_APK).addFlags(flags))) return true;
             if (Build.VERSION.SDK_INT < 24) {
                 File shared = publishToExternal(a, apk);
+                log("外部副本: " + shared);
                 if (shared != null && startIfHandled(a, new Intent(Intent.ACTION_VIEW)
                         .setDataAndType(Uri.fromFile(shared), MIME_APK).addFlags(flags))) return true;
             }
             if (startIfHandled(a, new Intent(Intent.ACTION_INSTALL_PACKAGE).setData(content)
                     .putExtra(Intent.EXTRA_NOT_UNKNOWN_SOURCE, true).addFlags(flags))) return true;
+            log("三种系统安装器拉起方式均未命中（resolveActivity 为空或 startActivity 抛异常），sdk=" + Build.VERSION.SDK_INT);
             return false;
         } catch (Throwable e) {
+            log("systemInstall 异常: " + e);
             return false;
         }
     }
 
     private static boolean startIfHandled(Activity a, Intent intent) {
         try {
-            if (intent.resolveActivity(a.getPackageManager()) == null) return false;
+            if (intent.resolveActivity(a.getPackageManager()) == null) {
+                log("无组件响应: " + describe(intent));
+                return false;
+            }
             a.startActivity(intent);
+            log("已拉起: " + describe(intent));
             return true;
         } catch (Throwable e) {
+            log("startActivity 失败: " + describe(intent) + " -> " + e);
             return false;
         }
     }
 
-    /** Android 6 把安装包复制到外部私有目录，系统安装器才能直接按 file:// 读取。 */
+    private static String describe(Intent i) {
+        return "act=" + i.getAction() + " data=" + i.getData() + " type=" + i.getType();
+    }
+
+    /**
+     * Android 6 及以下把安装包复制到外部存储，系统安装器才能直接按 file:// 读取。
+     * 优先公共 Download 目录——实测海信 VIDAA（API 22）等 ROM 的 sdcardfs 会把应用专属
+     * Android/data 目录隔离给应用自身 uid，系统安装器读不了，只报「解析包时出现问题」；
+     * 公共目录的文件安装器可正常解析。应用外部私有目录仅作公共目录不可用时的兜底。
+     */
     private static File publishToExternal(Activity a, File apk) {
+        File dl = android.os.Environment.getExternalStoragePublicDirectory(
+                android.os.Environment.DIRECTORY_DOWNLOADS);
+        File out = copyTo(new File(dl, apk.getName()), apk);
+        if (out != null) return out;
+        log("公共 Download 复制失败，兜底应用外部私有目录");
+        File appDir = a.getExternalFilesDir("updates");
+        if (appDir == null) return null;
+        return copyTo(new File(appDir, apk.getName()), apk);
+    }
+
+    private static File copyTo(File out, File apk) {
         try {
-            File dir = a.getExternalFilesDir("updates");
-            if (dir == null || (!dir.isDirectory() && !dir.mkdirs())) return null;
-            File out = new File(dir, apk.getName());
-            if (out.isFile() && out.length() == apk.length()) return out;
+            //noinspection ResultOfMethodCallIgnored
+            out.getParentFile().mkdirs();
             try (InputStream in = new FileInputStream(apk);
                  OutputStream os = new FileOutputStream(out)) {
                 byte[] buf = new byte[65536];
@@ -104,6 +138,7 @@ final class UpdateInstaller {
             }
             return out;
         } catch (Throwable e) {
+            log("复制安装包到 " + out + " 失败: " + e);
             return null;
         }
     }
@@ -131,6 +166,7 @@ final class UpdateInstaller {
                         | (Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0);
                 PendingIntent intent = PendingIntent.getBroadcast(a.getApplicationContext(), sessionId, cb, flags);
                 session.commit(intent.getIntentSender());
+                log("PackageInstaller 会话已提交 sessionId=" + sessionId + "（部分 ROM 不弹确认界面属已知问题）");
                 return true;
             } catch (Throwable inner) {
                 try { session.abandon(); } catch (Throwable ignored) {}
@@ -139,6 +175,7 @@ final class UpdateInstaller {
                 try { session.close(); } catch (Throwable ignored) {}
             }
         } catch (Throwable e) {
+            log("PackageInstaller 会话失败: " + e);
             return false;
         }
     }

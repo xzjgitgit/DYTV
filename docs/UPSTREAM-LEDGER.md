@@ -214,3 +214,11 @@
 - 签名明文残留文件 `D:/android-build-env/dytv-keystore.b64.txt`、`dytv-signing-password.txt` 已删除（keystore 本体与 `.properties` 仍在本地项目外，不受影响）。
 - 后续发版固定两步：改 `AndroidManifest.xml` 版本号推送 `main` → `git tag -a vX.Y.Z -m "DYTV X.Y.Z" && git push origin vX.Y.Z`，其余全自动。
 - 待实测：从 1.0.3 电视端走完整「检查更新→下载（多源回退）→SHA 校验→授权→安装→自动打开」链路；Actions 构建产物在真机的兼容性未单独验证（与本地产物同源同签名，风险低）。
+
+## 11. 真机 OTA 验证与旧电视安装修复（2026-12-31，1.0.5）
+
+- 真机全链路首测（海信 VIDAA API22，1.0.3→1.0.4）：检查更新、下载、SHA 校验全部正常，但 5 秒倒计时结束后安装界面未弹出，停在 1.0.3。
+- 加 `dytv-update` 日志（`UpdateInstaller` 各分支）后二测定位：`content://` FileProvider 方式 ROM 无组件响应 → 外部复制「成功」→ `file://` 调起安装器成功，但安装页报「解析包时出现问题」。拉回复制文件校验：字节与 Release 完全一致（SHA 相同），排除损坏；对照实验（adb push 到公共 Download 再 file:// 拉起）安装页正常。结论：**该 ROM sdcardfs 把应用专属 `Android/data` 目录隔离给应用自身 uid，系统安装器读不了**，旧代码优先复制到应用外部私有目录导致安装器无法解析；最后兜底的 PackageInstaller 会话在这类电视上「提交成功但无确认界面」（代码注释中已知的小米类问题），故全程无感知失败。
+- 修复：SDK<24 时 `publishToExternal` 优先复制到公共 `Download` 目录（新增 `WRITE_EXTERNAL_STORAGE` 权限、`maxSdkVersion=22`），应用外部私有目录降为兜底；复制不再按「同长度跳过」复用旧文件；`UpdateInstaller` 增加逐分支 `dytv-update` 日志（无组件响应/已拉起/复制失败/会话提交）。`docs/DEBUG.md` tag 列表补 `dytv-update`。
+- 三测真机通过：15:32:20 复制 `/storage/sdcard/Download/update-5.apk` → `file://` 弹安装页 → 用户确认安装 → 安装完成应用自动重新打开，`dumpsys` 确认 1.0.4/5。OTA 全链路（检查→下载→SHA 校验→倒计时→安装→自动打开）真机闭环。
+- 因 v1.0.4 已发布且含此安装缺陷，修复版本定为 **1.0.5（versionCode 6）**：真机 1.0.4→1.0.5 OTA 复测通过后再记录。本地 `build/DYTV-1.0.3-pure.apk` 保留作回滚（无日志纯净版），排查用 1.0.3 已删除。
