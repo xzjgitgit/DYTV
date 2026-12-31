@@ -2,7 +2,7 @@
 
 面向 Android TV / 投影仪 / 电视盒子的抖音第三方原生大屏客户端，纯 Java + Media3 ExoPlayer，无 WebView、无平台 `.so`，单包通用 ARMv7 / ARM64 / x86 / x86_64。
 
-本项目基于 [Amor5207/douyin-tv](https://github.com/Amor5207/douyin-tv) 2.0.6 二次开发，调整为最低兼容 **Android 5.0（API 21）**，并已在海信 VIDAA_TV（Android 5.1.1 / Hi3751v620）实机验证播放、直播与遥控器操作。
+本项目基于 [Amor5207/douyin-tv](https://github.com/Amor5207/douyin-tv) 2.0.6 二次开发，调整为最低兼容 **Android 5.0（API 21）**。
 
 ## 构建
 
