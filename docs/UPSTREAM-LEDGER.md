@@ -222,3 +222,4 @@
 - 修复：SDK<24 时 `publishToExternal` 优先复制到公共 `Download` 目录（新增 `WRITE_EXTERNAL_STORAGE` 权限、`maxSdkVersion=22`），应用外部私有目录降为兜底；复制不再按「同长度跳过」复用旧文件；`UpdateInstaller` 增加逐分支 `dytv-update` 日志（无组件响应/已拉起/复制失败/会话提交）。`docs/DEBUG.md` tag 列表补 `dytv-update`。
 - 三测真机通过：15:32:20 复制 `/storage/sdcard/Download/update-5.apk` → `file://` 弹安装页 → 用户确认安装 → 安装完成应用自动重新打开，`dumpsys` 确认 1.0.4/5。OTA 全链路（检查→下载→SHA 校验→倒计时→安装→自动打开）真机闭环。
 - 因 v1.0.4 已发布且含此安装缺陷，修复版本定为 **1.0.5（versionCode 6）**：真机 1.0.4→1.0.5 OTA 复测通过后再记录。本地 `build/DYTV-1.0.3-pure.apk` 保留作回滚（无日志纯净版），排查用 1.0.3 已删除。
+- v1.0.5 Actions 自动发布成功：Release 资产 `DYTV-1.0.5.apk`（4,027,187 字节，digest SHA-256 `f389a916…4fc2`），`update/stable.json`、`update/test.json` 已回写 `update:true` 1.0.5/6。海信电视经 adb 升至 1.0.5，`Download/update-5.apk` 测试残留已清理。注意：已发布 1.0.4 的安装逻辑是旧版（应用专属目录复制），在该类 ROM 上无法自更新到 1.0.5，需 U 盘/ADB；1.0.5 起恢复正常自更新。
