@@ -1,0 +1,35 @@
+name: One-time remove v1.0.4
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/remove-v104.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  remove:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Delete v1.0.4 release and tag
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set +e
+          rid=$(curl -s -H "Authorization: Bearer $GH_TOKEN" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/releases/tags/v1.0.4" \
+            | python3 -c 'import sys,json; print(json.load(sys.stdin).get("id",""))' 2>/dev/null)
+          if [ -n "$rid" ]; then
+            code=$(curl -s -o /dev/null -w '%{http_code}' -X DELETE \
+              -H "Authorization: Bearer $GH_TOKEN" \
+              "https://api.github.com/repos/${GITHUB_REPOSITORY}/releases/$rid")
+            echo "release v1.0.4 id=$rid delete_http=$code"
+          else
+            echo "release v1.0.4 not found"
+          fi
+          code=$(curl -s -o /dev/null -w '%{http_code}' -X DELETE \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/git/refs/tags/v1.0.4")
+          echo "tag v1.0.4 delete_http=$code"
