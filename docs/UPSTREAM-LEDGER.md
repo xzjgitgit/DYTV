@@ -246,3 +246,12 @@
 - 发布：`AndroidManifest.xml` 1.0.8/9 → **1.0.9/10**，附注标签 `v1.0.9` 触发 Actions run `52951295322` 成功；Release `v1.0.9` 资产 `DYTV-1.0.9.apk`（4,084,530 字节，digest SHA-256 `c4bb72749a35be884d0bae0a8f704ca3ab6d9a2b4be27180a4f8854724ffa26c`），`update/stable.json`、`update/test.json` 回写 `update:true` 1.0.9/10（提交 `6c4b92b`）。APK 内 `res/drawable-nodpi-v4/launcher_foreground.png` 实测 432×432、图形 span 216、四角 `alpha=0`。
 - 双端验证：电视（VIDAA API22）与手机（Redmi `xaga` / 22041216C，Android 12+）均 adb 覆盖安装 1.0.8→1.0.9 成功，版本 10；手机桌面实拍（`design/preview-phone-109-real.jpg`）圆角矩形遮罩下留白均衡，与电视比例协调。
 - 备注：Release 页面正文仍为 `generate_release_notes: true` 自动生成的 changelog，电视端弹窗显示的 `notes` 取 tag 附注（清单内容正确）。
+
+## 15. 双端统一整张图标、版本号归零至 1.0.0 与旧发布清理（2026-12-31）
+
+- 用户决策：删除手机 adaptive 图标配置，手机与电视统一使用整张 `res/mipmap-xhdpi/ic_launcher.png`；版本号归零重置为 **1.0.0 / versionCode 1**；删除 GitHub 上 v1.0.5～v1.0.9 的 Release 与 tag（保留 v1.0.4）。原因：1.0.5～1.0.9 均为图标小更新，无需逐版发布；统一整图后双端图形与底色比例永久锁定。
+- 改动（提交 `4882b3d`）：删除 `res/mipmap-anydpi-v26/ic_launcher.xml`、`res/drawable-nodpi/launcher_foreground.png`、`res/values/launcher_colors.xml`（三份原件备份在 `design/unused-adaptive-backup/`，`design/` 已 gitignore）；`AndroidManifest.xml` 1.0.9/10 → **1.0.0/1**；`update/stable.json`、`update/test.json` 先置 `update:false` 冻结，待 Actions 回写。`brand_mark.png`、`tv_banner.png`、`ic_launcher.png` 均不动。
+- 本地构建核验：`build/DYTV-1.0.0.apk` 经 `aapt2 dump badging` 确认 versionCode=1 / versionName=1.0.0，160/320/65535 全部密度的 application-icon 均指向 `res/mipmap-xhdpi-v4/ic_launcher.png`；包内已无 adaptive XML、`launcher_foreground.png`、`launcher_colors.xml` 条目。
+- 旧发布清理：本地无 GitHub API 令牌，采用一次性 workflow `.github/workflows/cleanup-old-releases.yml`（run `52954181236` 成功）以仓库 `GITHUB_TOKEN` 删除 v1.0.5～v1.0.9 的 5 个 Release 与 5 个 tag，随后本地删除该临时脚本（提交 `6574202`）。当前远端仅留 v1.0.4 与 v1.0.0。
+- 正式发布：附注标签 `v1.0.0` 触发 Actions run `52954300927` 成功；Release `v1.0.0` 资产 `DYTV-1.0.0.apk`（4,051,588 字节，digest SHA-256 `f776231ad30ff2a6f68e21137488c92e90ddf8d21d6d6470e9f82b08931a4174`）；`update/stable.json`、`update/test.json` 回写 `update:true`、1.0.0/1（提交 `239e102`）。
+- **重要兼容提示**：`UpdateChecker` 要求 `info.versionCode > 当前` 且 `versionName` 数字不小于当前，因此已装 1.0.9/10 的电视与手机**不会**收到 1.0.0 的 OTA 提示；常规安装器对低版本覆盖也会拒绝，需卸载重装或 adb 降级安装（同签名）。从 1.0.0/1 起后续版本按 code 2、3… 递增，应用内 OTA 恢复正常。
