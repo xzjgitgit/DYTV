@@ -194,3 +194,11 @@
 - 冒烟验证：海信 VIDAA API22 覆盖安装 1.0.3→1.0.4，冷启进入账号首帧 826ms，`surface=SurfaceView single`，无 FATAL/WindowLeaked/BadToken；APK 比 1.0.3 小约 4KB。
 - 备份：`backup/2026-12-31_audit_fix_4_before/`（改动前源码 + 1.0.3 APK/清单/构建脚本/台账）。
 - 残留清理（用户确认后执行）：已删除 `build/reg`~`reg6`（约 136MB）与旧版 `build/DYTV-1.0.0/1.0.1/1.0.2.apk` 及对应 `.idsig`（约 12MB），共释放约 149MB；保留当前 `1.0.4`、回滚用 `1.0.3`、`build/aligned.apk`/`unsigned.apk` 等中间产物（下次构建自动覆盖）、`tools/_base_A.apk` 与截图/`.miora` 素材、`backup/` 98MB（历史备份）。
+
+## 9. GitHub 上传与在线分发准备（2026-12-31）
+
+- 仓库 `xzjgitgit/DYTV` 此前已存在（2026-12-24 创建，公开、空仓库、无分支/文件/Release）。用户决定不设私有，直接公开推送。
+- 本地 `git init -b main`，配置 `user.name=xzjgitgit`、GitHub noreply 邮箱；首个提交 `f1fcd76`「chore: DYTV 1.0.4 源码（自建 d8 构建，未裁剪）」，101 个文件 29608 行（`src` 65、`res` 8、`docs` 8、`tools` 12、`update` 2、`libs/zxing` 1、根文件 5）；`build/`、`backup/`、`libs/media3/`、`*.apk`/`*.idsig`/签名文件均被 `.gitignore` 排除；提交前扫描无硬编码密钥/token。
+- 已推送 `main` 与附注标签 `v1.0.4` 到 `git@github.com:xzjgitgit/DYTV.git`（SSH key 认证为 `xzjgitgit`）；远端 API 校验：1 个提交、`main` 分支、101 文件、无 `backup/`/`build/`；`https://raw.githubusercontent.com/xzjgitgit/DYTV/main/update/stable.json` 匿名访问 HTTP 200。
+- GitHub 连接器已临时连接核查：仅提供文件/提交/PR/Issue/查询工具，不能修改仓库可见性，也没有创建 Release 或上传资产工具；按用户要求已卸载（`github@workbuddy-connector-plugins-official`）。
+- 待办：**Release `v1.0.4` 尚未创建**（需上传 `build/DYTV-1.0.4.apk`，4,027,188 字节，SHA-256 `835b6914…1f44`；tag `v1.0.4` 已存在）；`update/stable.json`、`update/test.json` 目前 `update:false`，其 `url` 指向该 Release 的 APK；Release 就绪后把 `update` 置 `true` 并推送，再实测 1.0.3→1.0.4 完整在线更新链路（检查→下载→授权→安装→打开）。
